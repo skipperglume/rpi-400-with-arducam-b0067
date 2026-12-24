@@ -94,6 +94,27 @@ def jpeg(data, size):
     return frame
 
 
+def adjust(bus, control, level):
+    """Apply one OV2640 DSP preset from ArduCAM.cpp after initialization."""
+    if control == "default":
+        return
+    if level not in range(-2, 3):
+        raise ValueError("Expected a level from -2 to 2")
+    if control == "brightness":
+        mode, offset, values = 4, 9, [0x20 + level * 16, 0]
+    elif control == "saturation":
+        mode, offset, values = 2, 3, [0x48 + level * 16] * 2
+    elif control == "contrast":
+        slope = [0x18, 0x20, 0x20, 0x24, 0x28][level + 2]
+        mode, offset, values = 4, 7, [0x20, slope, 0x20 - level * 10, 6]
+    else:
+        raise ValueError(control)
+    for reg, value in [(0xFF, 0), (0x7C, 0), (0x7D, mode), (0x7C, offset)]:
+        bus.write_byte_data(ADDR, reg, value)
+    for value in values:
+        bus.write_byte_data(ADDR, 0x7D, value)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--size", choices=["320x240", "640x480"], default="320x240")
@@ -101,6 +122,9 @@ def main():
     parser.add_argument("--settle", type=float, default=2, help="seconds after initialization")
     parser.add_argument("--count", type=int, default=1)
     parser.add_argument("--mhz", type=int, choices=[1, 2, 4], default=1)
+    parser.add_argument("--control", choices=["default", "brightness", "contrast", "saturation"],
+                        default="default")
+    parser.add_argument("--level", type=int, choices=range(-2, 3), default=0)
     args = parser.parse_args()
     if args.count < 1 or args.settle < 0:
         parser.error("Use a positive count and nonnegative settling time")
@@ -113,6 +137,7 @@ def main():
         bus = SMBus(1)
         try:
             initialize(chip, bus, groups, args.check_auto)
+            adjust(bus, args.control, args.level)
             time.sleep(args.settle)
             for _ in range(args.count):
                 frame = jpeg(capture(chip), args.size)

@@ -44,3 +44,25 @@ class CameraTests(unittest.TestCase):
         with self.assertRaises(OSError):
             Controller(spi, cs).transfer([0x3C], 10)
         cs.on.assert_called_once()
+
+    def test_presets_match_pinned_driver(self):
+        import re
+        from camera_capture import adjust, HEADER
+
+        source = HEADER.with_name("ArduCAM.cpp").read_text(encoding="latin-1")
+        bus = Mock()
+        adjust(bus, "default", 0)
+        bus.write_byte_data.assert_not_called()
+        for control in ("brightness", "contrast", "saturation"):
+            name = control.title()
+            function = "Color_Saturation" if control == "saturation" else name
+            body = source.split("void ArduCAM::OV2640_set_" + function + "(", 1)[1]
+            for level in range(-2, 3):
+                with self.subTest(control=control, level=level):
+                    case = name + str(level).replace("-", "_")
+                    block = body.split("case " + case + ":", 1)[1].split("break;", 1)[0]
+                    pairs = re.findall(r"wrSensorReg8_8\((0x\w+),\s*(0x\w+)\)", block)
+                    expected = [(0x30, int(a, 16), int(b, 16)) for a, b in pairs]
+                    bus.reset_mock()
+                    adjust(bus, control, level)
+                    self.assertEqual([c.args for c in bus.write_byte_data.call_args_list], expected)

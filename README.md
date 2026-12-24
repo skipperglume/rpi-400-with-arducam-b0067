@@ -26,6 +26,20 @@ python3 camera_capture.py --size 640x480 --check-auto
 
 Each capture prints the path to a decoded, dimension-checked JPEG in `captures/`. Open the printed path with `xdg-open` on the desktop. Run only one camera program at a time.
 
+## Compare photos in JupyterLab
+
+After the first successful capture, run these commands from the repository root on the Pi.
+
+```bash
+python3 -m venv --system-site-packages ~/venvs/camera
+~/venvs/camera/bin/python -m pip install jupyterlab ipywidgets
+~/venvs/camera/bin/jupyter lab
+```
+
+Open [compare_photos.ipynb](notebooks/compare_photos.ipynb) and run its code cell. Choose **brightness** at level 0, click **Take photo**, then try +1. Pick any two saved shots in the A and B menus. Images and settings stay under `captures/`.
+
+The notebook also offers contrast, saturation, resolution, settling time and SPI speed. Each shot starts with a fresh sensor initialization. The experimental image controls follow the [upstream](UPSTREAM.md) OV2640 presets and still need physical testing. Each uses shared DSP registers, so choose one control per shot. The command-line equivalent is `python3 camera_capture.py --control brightness --level 1`.
+
 ## Results and limits
 
 The original Pi setup detected address `0x30` and sensor ID `0x2642`, passed both SPI patterns and saved a dark, low-resolution `photo.jpg`. A loose power jumper caused intermittent detection. These observations come from the original build. The Python files here reconstruct the procedure from project notes and still need a run on the camera.
