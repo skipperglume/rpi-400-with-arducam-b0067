@@ -25,4 +25,4 @@ python3 -m venv --system-site-packages ~/venvs/camera
 ~/venvs/camera/bin/jupyter lab
 ```
 
-Open [stress_test.ipynb](../notebooks/stress_test.ipynb). Each trial starts a fresh process. For an endurance comparison run `python3 camera_capture.py --count 200` separately to initialize once. Check available disk space first. Compare 320 × 240 and 640 × 480, then test 1, 2 and 4 MHz with `--mhz`. Change one variable at a time, including lighting and Pi workload. These are proposed trials.
+Open [stress_test.ipynb](../stress_test.ipynb). Each trial starts a fresh process. For an endurance comparison run `python3 camera_capture.py --count 200` separately to initialize once. Check available disk space first. Compare 320 × 240 and 640 × 480, then test 1, 2 and 4 MHz with `--mhz`. Change one variable at a time, including lighting and Pi workload. These are proposed trials.
