@@ -1,0 +1,16 @@
+[Unit]
+Description=Arducam B0067 local web camera
+After=network.target
+ConditionPathExists=%h/.config/b0067/password
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -m camera --host 0.0.0.0
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

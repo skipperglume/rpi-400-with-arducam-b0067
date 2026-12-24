@@ -71,7 +71,7 @@ def configure(bus, *, brightness=None, contrast=None, saturation=None,
     write(0x7D, v)
 
 
-def take(size, mhz, settle, **settings):
+def frame_bytes(size, mhz, settle, **settings):
     from smbus import SMBus
 
     if size not in SIZES or mhz not in (1, 2, 4) or not 0 <= settle <= 10:
@@ -86,6 +86,11 @@ def take(size, mhz, settle, **settings):
             frame = jpeg(capture(chip), size)
         finally:
             bus.close()
+    return bytes(frame)
+
+
+def take(size, mhz, settle, **settings):
+    frame = frame_bytes(size, mhz, settle, **settings)
     folder = ROOT / "captures"
     folder.mkdir(exist_ok=True)
     path = folder / f"advanced_{datetime.now():%Y-%m-%d_%H-%M-%S_%f}.jpg"

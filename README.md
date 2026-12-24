@@ -11,6 +11,10 @@ Capture JPEGs from an OV2640 using eight jumper wires on the Pi 400’s 40-pin h
 | Capture modes here | 320 × 240 and 640 × 480, plus 1600 × 1200 in the advanced notebook |
 | Interfaces | I²C bus 1 at `0x30`, SPI0 mode 0 at 1 MHz, manual CS on GPIO17 |
 
+## Control the camera from your phone
+
+The [local web app](camera/README.md) provides password-protected controls, low-resolution preview, full-resolution capture and a gallery with comparison and downloads. Complete the first photo steps below before launching the app. Use a trusted local network.
+
 ## First photo
 
 1. **Disconnect power** and follow the [wiring table](docs/wiring.md). The black jumper in this build carries 3.3 V.

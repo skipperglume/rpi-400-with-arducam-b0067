@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arducam · B0067</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+<header><b><i></i>Arducam <small>B0067</small></b>
+{% if logged %}<button id="logout">Sign out</button>{% endif %}</header>
+<main>
+{% if not logged %}
+<form id="login">
+<small>RASPBERRY PI 400</small>
+<h1>Camera access</h1>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button class="primary">Sign in</button>
+</form>
+{% else %}
+<nav><button id="cameraTab" class="active">Camera</button><button id="galleryTab">Gallery</button></nav>
+<section id="camera">
+<div>
+<div id="finder">
+<img id="frame" hidden alt="Camera frame">
+<div id="idle"><svg viewBox="0 0 64 64" width="64" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22Q5 17 10 17H20L25 10H39L44 17H54Q59 17 59 22V48Q59 53 54 53H10Q5 53 5 48Z"/><circle cx="32" cy="34" r="13"/><circle cx="50" cy="24" r="1"/></svg><p>Start preview to frame your shot</p></div>
+<span id="badge">STANDBY</span>
+</div>
+<div class="bar"><button id="preview">Start preview</button><button class="primary" id="shoot">Take photo</button></div>
+<p id="message" role="status">Preview uses 320 × 240 and updates every few seconds.</p>
+</div>
+<form id="settings">
+<div class="bar"><h2>Capture settings</h2><button type="reset">Reset</button></div>
+{% macro select(key,title,values,default) %}
+<label>{{title}}<select name="{{key}}">{% for value in values %}<option {% if value==default %}selected{% endif %}>{{value}}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro slider(key,title,start,end,step,value) %}
+<label>{{title}} <output>{{value}}</output><input name="{{key}}" type="range" min="{{start}}" max="{{end}}" step="{{step}}" value="{{value}}"></label>
+{% endmacro %}
+{{select('size','Resolution',['320x240','640x480','1600x1200'],'640x480')}}
+{{slider('quality','JPEG compression',1,63,1,12)}}
+<p>Lower numbers retain more detail.</p>
+<details open><summary>Exposure &amp; colour</summary>
+{% for key,title,max,value in [('exposure','Manual exposure',1200,200),('gain','Manual gain',32,2)] %}
+<label><input type="checkbox" id="{{key}}On">{{title}}</label>
+{{slider(key,'Exposure count' if key=='exposure' else 'Approximate gain (×)',1,max,1,value)}}
+{% endfor %}
+{{select('white','White balance',whites,'Auto')}}
+{{select('effect','Colour effect',effects,'Normal')}}
+</details>
+<details><summary>Tone &amp; orientation</summary>
+{% for key in ['brightness','contrast','saturation'] %}
+{{select(key,key|capitalize,['Off','-2','-1','0','1','2'],'Off')}}
+{% endfor %}
+<p>Set brightness or contrast to Off to unlock the other.</p>
+<label><input type="checkbox" name="mirror">Horizontal mirror</label>
+<label><input type="checkbox" name="flip">Vertical flip</label>
+</details>
+<details><summary>Timing &amp; SPI</summary>
+{{select('mhz','SPI speed (MHz)',[1,2,4],1)}}
+{{slider('settle','Settling time (s)',0,10,0.5,2)}}
+</details>
+</form>
+</section>
+<section id="gallery" hidden>
+<div class="bar"><h2 id="count">Photos</h2><button id="refresh">Refresh</button><button id="compare">Compare</button></div>
+<div class="bar"><input id="date" type="date" aria-label="Filter by date"><select id="resolution" aria-label="Filter by resolution"><option value="">All sizes</option></select></div>
+<p id="hint"></p><div id="grid"></div>
+</section>
+<dialog><div class="bar"><h2 id="title">Photo</h2><button id="close">Close</button></div><div id="viewer"></div></dialog>
+{% endif %}
+<p id="error" role="alert"></p>
+</main>
+</html>
