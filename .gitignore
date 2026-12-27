@@ -4,3 +4,6 @@
 __pycache__/
 .ipynb_checkpoints/
 .venv/
+/presets/*.json
+!/presets/Brightness +1.json
+!/presets/Brightness +2.json

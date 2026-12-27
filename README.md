@@ -40,9 +40,9 @@ python3 -m venv --system-site-packages ~/venvs/camera
 ~/venvs/camera/bin/jupyter lab
 ```
 
-Open [compare_photos.ipynb](compare_photos.ipynb) and run its code cell. Choose **brightness** at level 0, click **Take photo**, then try +1. Pick any two saved shots in the A and B menus. Images and settings stay under `captures/`.
+Open [compare_photos.ipynb](compare_photos.ipynb) and run its code cell. Select **Brightness +1**, click **Load preset** and take a reference photo. Change contrast or saturation without losing brightness. Save a new named JSON file in [presets/](presets/) or reset to defaults. Each photo's settings and DSP writes are logged in `captures/comparisons.jsonl`.
 
-The notebook also offers contrast, saturation, resolution, settling time and SPI speed. Each shot starts with a fresh sensor initialization. The experimental image controls follow the [upstream](UPSTREAM.md) OV2640 presets and still need physical testing. Each uses shared DSP registers, so choose one control per shot. The command-line equivalent is `python3 camera_capture.py --control brightness --level 1`.
+Combined brightness and contrast are experimental. Read [how the DSP settings overlap](docs/dsp.md) before comparing. For a single adjustment from the terminal use `python3 camera_capture.py --control brightness --level 1`.
 
 ### Advanced camera settings
 

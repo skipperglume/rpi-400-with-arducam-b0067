@@ -1,5 +1,6 @@
 """Capture OV2640 JPEGs on a Raspberry Pi 400 with a B0067."""
 import argparse
+import json
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -94,25 +95,51 @@ def jpeg(data, size):
     return frame
 
 
-def adjust(bus, control, level):
-    """Apply one OV2640 DSP preset from ArduCAM.cpp after initialization."""
-    if control == "default":
-        return
+def tone_block(control, level):
+    """Return mode, internal starting address and consecutive parameter bytes."""
     if level not in range(-2, 3):
         raise ValueError("Expected a level from -2 to 2")
     if control == "brightness":
-        mode, offset, values = 4, 9, [0x20 + level * 16, 0]
-    elif control == "saturation":
-        mode, offset, values = 2, 3, [0x48 + level * 16] * 2
-    elif control == "contrast":
+        return 4, 9, [0x20 + level * 16, 0]
+    if control == "saturation":
+        return 2, 3, [0x48 + level * 16] * 2
+    if control == "contrast":
         slope = [0x18, 0x20, 0x20, 0x24, 0x28][level + 2]
-        mode, offset, values = 4, 7, [0x20, slope, 0x20 - level * 10, 6]
-    else:
-        raise ValueError(control)
-    for reg, value in [(0xFF, 0), (0x7C, 0), (0x7D, mode), (0x7C, offset)]:
-        bus.write_byte_data(ADDR, reg, value)
-    for value in values:
-        bus.write_byte_data(ADDR, 0x7D, value)
+        return 4, 7, [0x20, slope, 0x20 - level * 10, 6]
+    raise ValueError(control)
+
+
+def dsp_plan(brightness=None, contrast=None, saturation=None):
+    """None skips a block. Explicit zero retains the legacy CLI preset."""
+    blocks = []
+    mode = 0
+    if contrast is not None:
+        mode, start, data = tone_block("contrast", contrast)
+        if brightness is not None:
+            # Experimental offset composition. Preserve the contrast control byte.
+            _, _, bright = tone_block("brightness", brightness)
+            data[2] = max(0, min(255, data[2] + bright[0] - 0x20))
+        blocks.append((start, data))
+    elif brightness is not None:
+        mode, start, data = tone_block("brightness", brightness)
+        blocks.append((start, data))
+    if saturation is not None:
+        flag, start, data = tone_block("saturation", saturation)
+        mode |= flag
+        blocks.append((start, data))
+    if not blocks:
+        return []
+    writes = [(0xFF, 0), (0x7C, 0), (0x7D, mode)]
+    for start, data in blocks:
+        writes.append((0x7C, start))
+        writes.extend((0x7D, value) for value in data)
+    return writes
+
+
+def adjust(bus, control, level):
+    if control != "default":
+        for reg, value in dsp_plan(**{control: level}):
+            bus.write_byte_data(ADDR, reg, value)
 
 
 def main():
@@ -125,7 +152,12 @@ def main():
     parser.add_argument("--control", choices=["default", "brightness", "contrast", "saturation"],
                         default="default")
     parser.add_argument("--level", type=int, choices=range(-2, 3), default=0)
+    parser.add_argument("--tones", type=int, nargs=3, choices=range(-2, 3),
+                        metavar=("BRIGHTNESS", "CONTRAST", "SATURATION"),
+                        help="Experimental combined DSP levels. Zero skips a control.")
     args = parser.parse_args()
+    if args.tones and args.control != "default":
+        parser.error("Choose either --tones or --control")
     if args.count < 1 or args.settle < 0:
         parser.error("Use a positive count and nonnegative settling time")
     groups = tables(args.size)
@@ -137,7 +169,13 @@ def main():
         bus = SMBus(1)
         try:
             initialize(chip, bus, groups, args.check_auto)
-            adjust(bus, args.control, args.level)
+            if args.tones:
+                writes = dsp_plan(*(level or None for level in args.tones))
+                for reg, value in writes:
+                    bus.write_byte_data(ADDR, reg, value)
+                print("DSP=" + json.dumps(writes))
+            else:
+                adjust(bus, args.control, args.level)
             time.sleep(args.settle)
             for _ in range(args.count):
                 frame = jpeg(capture(chip), args.size)
